@@ -1,123 +1,140 @@
 # session-watch
 
-**Auth security + account takeover detection**
+Looks at a stream of login events and asks: *does this user's path make sense?*
 
-Login anomaly engine: impossible travel, fail bursts, device churn. Python does the analysis; TypeScript serves the API.
+I wrote this because failed-login counters alone miss the interesting cases — same password accepted in Lagos and London 45 minutes apart. That isn't a fat-finger. That's either account sharing, a VPN story worth checking, or session theft.
 
-| | |
-|---|---|
-| **Repo name** | `session-watch` |
-| **One-liner** | Detect impossible travel and login abuse from session events |
-| **Languages** | Python + TypeScript |
-| **Keywords** | `account-takeover`, `authentication`, `session-security`, `impossible-travel`, `fintech-security`, `fraud` |
-| **Level** | Intermediate → strong portfolio piece |
+Python does the analysis. TypeScript wraps it for an HTTP `POST /analyze` and a small CLI.
 
 ---
 
-## Why this exists
+## Checks
 
-Banks and SaaS both care about “was this really the user?”  
-This project sits between pure cybersecurity and fintech fraud.
+### 1. Impossible travel
+Two successful logins, different cities, short gap.  
+Haversine distance → km → km/h. If speed is past ~800 km/h (demo jet ceiling), raise `impossible_travel`.
 
-You demonstrate:
+Cities are a fixed table in `engine/geo.py` so the project runs offline. Swap for real GeoIP later if you wire this into production logs.
 
-- geo math (haversine) applied to security
-- multi-signal correlation per user
-- dual-language service design
+### 2. Fail burst
+Enough failed attempts on one account (default 5+) → `fail_burst`.  
+Could be the user locked out. Could be stuffing. Either way it should show up.
 
----
+### 3. Device churn
+Many distinct `device_id`s in the window → `device_churn`. Shared accounts and attackers rotating devices both look like this.
 
-## Logic
-
-### Impossible travel
-Two successful logins far apart in short time → compute km and km/h.  
-If speed &gt; ~800 km/h (commercial jet ceiling for demos), flag it.
-
-Lagos → London in 45 minutes is not a flight. It’s a stolen session or VPN hop worth reviewing.
-
-### Fail burst
-Many failed logins on one account → credential stuffing or lockout risk.
-
-### Device churn
-Too many distinct `device_id`s in the window → shared account or attacker rotating devices.
+Findings are sorted with high severity first.
 
 ---
 
 ## Flowchart
 
-```text
- login stream (JSON)
-         │
-         v
- ┌──────────────────┐
- │ TypeScript API   │  POST /analyze
- └────────┬─────────┘
-          │
-          v
- ┌──────────────────┐
- │ analyzer.py      │
- │  ├ travel check  │
- │  ├ fail bursts   │
- │  └ device churn  │
- └────────┬─────────┘
-          v
-   findings[] sorted by severity
+```mermaid
+flowchart TD
+    L[login events JSON] --> T[TypeScript api]
+    T -->|stdin JSON| P[engine/cli.py]
+    P --> A[analyzer.py]
+    A --> G[geo.py haversine]
+    A --> F1[impossible travel]
+    A --> F2[fail bursts]
+    A --> F3[device churn]
+    F1 --> M[merge findings]
+    F2 --> M
+    F3 --> M
+    M --> O[JSON findings]
+    O --> T
+    T --> R[API response / terminal]
 ```
 
 ---
 
-## Build & run
+## Structure
+
+```
+session-watch/
+  engine/
+    geo.py
+    analyzer.py
+    cli.py
+  api/
+    bridge.ts
+    server.ts
+    analyze.ts
+  sample_data/logins.json
+  tests/
+```
+
+---
+
+## Build steps
 
 ```bash
-cd Documents/Github/session-watch
+git clone https://github.com/Nabil201-ctrl/session-watch.git
+cd session-watch
+```
 
-# Python direct
+### Direct (Python)
+
+```bash
 python3 engine/cli.py -i sample_data/logins.json
+```
 
-# TypeScript CLI
-cd api && npm install
+### Through TypeScript
+
+```bash
+cd api
+npm install
 npx ts-node analyze.ts ../sample_data/logins.json
+```
 
-# API
+### API
+
+```bash
 npx ts-node server.ts
+# listens on 3855
+
 curl -s -X POST http://127.0.0.1:3855/analyze \
   -H 'content-type: application/json' \
   -d @../sample_data/logins.json
 ```
 
-### Test
+### Test the travel case
 
 ```bash
 python3 -c "
-import sys; sys.path.insert(0,'engine')
-from tests.test_analyzer import test_lagos_to_london_is_flagged
-test_lagos_to_london_is_flagged(); print('ok')
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path('engine').resolve()))
+sys.path.insert(0, str(Path('tests').resolve()))
+from test_analyzer import test_lagos_to_london_is_flagged
+test_lagos_to_london_is_flagged()
+print('ok')
 "
 ```
 
 ---
 
-## Sample findings (expected)
+## Sample set
 
-- `u_nabil` — impossible_travel (Lagos → London ~45m)
-- `u_sara` — fail_burst
-- `u_ken` — device_churn (4 devices)
+The included `logins.json` is hand-written to trigger each path:
+
+- `u_nabil` — Lagos then London under an hour  
+- `u_sara` — five fails from mixed IPs  
+- `u_ken` — four devices, same city  
+
+When I change thresholds I re-run this file first before touching real data.
 
 ---
 
-## Resume bullets
+## Why two languages
 
-- Implemented impossible-travel detection using haversine distance
-- Correlated fail bursts and device churn for ATO signals
-- Python analysis engine behind a TypeScript HTTP edge
+I already had the math in Python and didn't want to port haversine + event grouping into TS just for an endpoint. Spawning the engine keeps risk logic in one place. Tradeoff: process startup cost. Fine for batch/demo traffic; for hot path you'd keep a long-lived worker.
 
-## Interview line
+---
 
-> “I didn’t just alert on failed logins. I reconstructed a user’s path in space and time and asked if the path was physically plausible.”
+## Roadmap (personal)
 
-## Extend it
-
-- Real MaxMind GeoIP instead of city labels
-- Risk score 0–100 combining findings
-- Push high severity to `fraud-pulse` as a feature
-- MFA step-up webhook
+- [ ] Real GeoIP lookup  
+- [ ] Single combined risk score  
+- [ ] Hook “high” findings into a payment risk check  
+- [ ] MFA step-up callback  
