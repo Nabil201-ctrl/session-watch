@@ -1,0 +1,98 @@
+[
+  {
+    "user_id": "u_nabil",
+    "ts": "2026-07-14T08:00:00",
+    "ip": "102.89.23.10",
+    "city": "lagos",
+    "device_id": "phone_a",
+    "success": true
+  },
+  {
+    "user_id": "u_nabil",
+    "ts": "2026-07-14T08:45:00",
+    "ip": "51.89.12.44",
+    "city": "london",
+    "device_id": "laptop_x",
+    "success": true
+  },
+  {
+    "user_id": "u_sara",
+    "ts": "2026-07-14T09:00:00",
+    "ip": "41.58.1.2",
+    "city": "abuja",
+    "device_id": "phone_b",
+    "success": true
+  },
+  {
+    "user_id": "u_sara",
+    "ts": "2026-07-14T10:00:00",
+    "ip": "41.58.1.2",
+    "city": "abuja",
+    "device_id": "phone_b",
+    "success": false
+  },
+  {
+    "user_id": "u_sara",
+    "ts": "2026-07-14T10:01:00",
+    "ip": "41.58.1.9",
+    "city": "abuja",
+    "device_id": "phone_b",
+    "success": false
+  },
+  {
+    "user_id": "u_sara",
+    "ts": "2026-07-14T10:02:00",
+    "ip": "185.22.3.4",
+    "city": "abuja",
+    "device_id": "unknown_1",
+    "success": false
+  },
+  {
+    "user_id": "u_sara",
+    "ts": "2026-07-14T10:03:00",
+    "ip": "185.22.3.5",
+    "city": "abuja",
+    "device_id": "unknown_2",
+    "success": false
+  },
+  {
+    "user_id": "u_sara",
+    "ts": "2026-07-14T10:04:00",
+    "ip": "185.22.3.6",
+    "city": "abuja",
+    "device_id": "unknown_3",
+    "success": false
+  },
+  {
+    "user_id": "u_ken",
+    "ts": "2026-07-14T11:00:00",
+    "ip": "41.90.1.1",
+    "city": "nairobi",
+    "device_id": "d1",
+    "success": true
+  },
+  {
+    "user_id": "u_ken",
+    "ts": "2026-07-14T12:00:00",
+    "ip": "41.90.1.1",
+    "city": "nairobi",
+    "device_id": "d2",
+    "success": true
+  },
+  {
+    "user_id": "u_ken",
+    "ts": "2026-07-14T13:00:00",
+    "ip": "41.90.1.1",
+    "city": "nairobi",
+    "device_id": "d3",
+    "success": true
+  },
+  {
+    "user_id": "u_ken",
+    "ts": "2026-07-14T14:00:00",
+    "ip": "41.90.1.1",
+    "city": "nairobi",
+    "device_id": "d4",
+    "success": true
+  }
+]

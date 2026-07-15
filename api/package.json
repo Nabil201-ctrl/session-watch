@@ -1,0 +1,22 @@
+{
+  "name": "session-watch-api",
+  "version": "1.0.0",
+  "description": "TypeScript edge for auth session anomaly detection",
+  "scripts": {
+    "start": "ts-node server.ts",
+    "analyze": "ts-node analyze.ts"
+  },
+  "keywords": [
+    "authentication",
+    "session-security",
+    "impossible-travel",
+    "account-takeover",
+    "fintech-security"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  }
+}
